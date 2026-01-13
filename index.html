@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aura Music</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- APP THEME & RESET --- */
+        :root {
+            --bg-dark: #09090b; 
+            --card-bg: #1e1e24; 
+            --accent: #6366f1; /* Royal Indigo */
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --border: rgba(255,255,255,0.08);
+        }
+
+        /* Disable Selection & Zoom for Native Feel */
+        body {
+            font-family: 'Manrope', sans-serif;
+            margin: 0; padding: 0;
+            background: linear-gradient(180deg, #111116 0%, #000000 100%);
+            color: var(--text-main);
+            height: 100vh; overflow-x: hidden;
+            padding-bottom: 140px;
+            user-select: none; /* Text select nahi hoga */
+            -webkit-tap-highlight-color: transparent; /* Click krne pe blue box nahi aayega */
+        }
+
+        /* --- SPLASH SCREEN --- */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease;
+        }
+        .splash-logo { font-size: 32px; font-weight: 800; letter-spacing: -1px; background: linear-gradient(to right, #fff, #6366f1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .dev-credit { position: absolute; bottom: 40px; text-align: center; }
+        .dev-credit p { margin: 0; font-size: 11px; color: #555; letter-spacing: 1px; text-transform: uppercase; }
+        .dev-name { color: #fff; font-weight: 600; font-size: 13px; margin-top: 5px; }
+
+        /* --- HEADER & SEARCH (FIXED) --- */
+        .header { padding: 20px 20px 5px; position: sticky; top: 0; z-index: 50; background: rgba(17,17,22,0.98); backdrop-filter: blur(10px); }
+        .brand { font-size: 24px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+        .brand i { color: var(--accent); }
+        .user-greet { font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 15px; }
+
+        /* Search Wrapper for Perfect Alignment */
+        .search-wrapper { position: relative; width: 100%; }
+        .search-box {
+            width: 100%; padding: 14px 20px; padding-right: 50px;
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 12px; color: white; font-size: 15px; outline: none;
+            box-sizing: border-box; transition: 0.2s;
+        }
+        .search-box:focus { border-color: var(--accent); background: #25252b; }
+        .search-icon { 
+            position: absolute; right: 15px; top: 50%; transform: translateY(-50%); 
+            color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 5px;
+        }
+
+        /* --- CATEGORY CHIPS --- */
+        .categories { display: flex; gap: 10px; overflow-x: auto; padding: 15px 20px; scrollbar-width: none; }
+        .categories::-webkit-scrollbar { display: none; }
+        .chip { background: var(--card-bg); color: var(--text-muted); padding: 8px 18px; border-radius: 50px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid var(--border); transition: 0.2s; cursor: pointer; }
+        .chip.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .chip:active { transform: scale(0.95); }
+
+        /* --- SLIDERS --- */
+        .section-header { padding: 20px 20px 10px; font-size: 16px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; }
+        .scroll-container { display: flex; gap: 15px; overflow-x: auto; padding: 0 20px 10px; scrollbar-width: none; }
+        .scroll-container::-webkit-scrollbar { display: none; }
+
+        .music-card { min-width: 42vw; max-width: 42vw; display: flex; flex-direction: column; gap: 8px; }
+        .music-card:active { opacity: 0.7; }
+        .card-img { width: 100%; aspect-ratio: 1/1; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3); background: #222; }
+        .card-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #eee; }
+        .card-artist { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* --- VERTICAL LIST --- */
+        .song-list { list-style: none; padding: 0 20px; margin-top: 5px; }
+        .song-item { display: flex; align-items: center; padding: 10px; margin-bottom: 6px; border-radius: 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .song-item:active { background: rgba(255,255,255,0.05); }
+        .thumb { width: 45px; height: 45px; border-radius: 8px; margin-right: 15px; object-fit: cover; background: #222; }
+        .info { flex: 1; overflow: hidden; }
+        .title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #eee; }
+        .artist { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+        /* --- PLAYER BAR --- */
+        .player-bar {
+            position: fixed; bottom: 20px; left: 15px; right: 15px;
+            background: rgba(30, 30, 35, 0.95); backdrop-filter: blur(15px);
+            border-radius: 16px; padding: 12px 18px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100; border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+        .p-info { width: 55%; overflow: hidden; }
+        .p-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .p-status { font-size: 11px; color: var(--accent); margin-top: 2px; }
+        .controls { display: flex; align-items: center; gap: 18px; }
+        .controls i { font-size: 20px; color: #fff; cursor: pointer; }
+        .play-btn-main { width: 42px; height: 42px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: black !important; font-size: 16px !important; }
+
+        #ytPlayer { position: absolute; opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <div class="splash-logo">Aura Music</div>
+        <div style="width: 40px; height: 2px; background: #333; margin-top: 10px; border-radius: 2px;">
+            <div style="width: 0%; height: 100%; background: #6366f1; transition: width 2s ease;" id="loader-bar"></div>
+        </div>
+        <div class="dev-credit">
+            <p>Developed By</p>
+            <div class="dev-name">MR ABHI (Abhishek Singh)</div>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="brand"><i class="fas fa-wave-square"></i> Aura</div>
+        <div class="user-greet">Welcome back, Mr Abhi</div>
+        
+        <div class="search-wrapper">
+            <input type="text" class="search-box" id="searchInput" placeholder="Search songs...">
+            <i class="fas fa-search search-icon" onclick="triggerSearch()"></i>
+        </div>
+    </div>
+
+    <div class="categories">
+        <div class="chip active" onclick="filterCategory('Trending India 2026', this)">🔥 All</div>
+        <div class="chip" onclick="filterCategory('New Hindi Songs', this)">🇮🇳 Hindi</div>
+        <div class="chip" onclick="filterCategory('Punjabi Party Hits', this)">🕺 Punjabi</div>
+        <div class="chip" onclick="filterCategory('Lofi Chill Songs', this)">☁️ Lofi</div>
+        <div class="chip" onclick="filterCategory('Bhojpuri Hits', this)">💥 Bhojpuri</div>
+    </div>
+
+    <div class="section-header">Top Charts</div>
+    <div class="scroll-container" id="slider1">
+        <div style="padding:20px; color:#555; font-size:12px;">Loading Charts...</div>
+    </div>
+
+    <div class="section-header">Recommended</div>
+    <div class="scroll-container" id="slider2">
+        <div style="padding:20px; color:#555; font-size:12px;">Loading Mixes...</div>
+    </div>
+
+    <div class="section-header">New Releases</div>
+    <ul class="song-list" id="verticalList"></ul>
+
+    <div class="player-bar">
+        <div class="p-info">
+            <div class="p-title" id="barTitle">Ready to Play</div>
+            <div class="p-status" id="barStatus">Aura Music</div>
+        </div>
+        <div class="controls">
+            <i class="fas fa-step-backward" onclick="playPrev()"></i>
+            <div class="play-btn-main" onclick="togglePlay()">
+                <i class="fas fa-play" id="playIcon" style="color:black"></i>
+            </div>
+            <i class="fas fa-step-forward" onclick="playNext()"></i>
+        </div>
+    </div>
+
+    <div id="ytPlayer"></div>
+
+    <script>
+        // 👇👇👇👇👇👇👇👇👇👇👇👇👇👇👇👇
+        // 🔥 APNI SARI KEYS YAHAN PASTE KAREIN 🔥
+        // Jitni marzi keys daal dein, code apne aap manage karega.
+        const API_KEYS = [
+             "AIzaSyAOY48y7RPrlJZQaHPTKNggLq9foSM6SiE", 
+             "AIzaSyBrig_B_ad2e80YOGN-XIgVkQBL3K9CsZE",
+             "KEY_3_YAHAN_PASTE_KAREIN",
+             "KEY_4_YAHAN_PASTE_KAREIN",
+             "KEY_5_YAHAN_PASTE_KAREIN"
+        ];
+        // 👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆👆
+
+        let currentKeyIndex = 0;
+        let currentPlaylist = [];
+        let currentIndex = -1;
+        let player;
+        let isPlaying = false;
+
+        // Start App
+        window.onload = function() {
+            setTimeout(() => { document.getElementById('loader-bar').style.width = "100%"; }, 500);
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.opacity = "0";
+                setTimeout(() => { document.getElementById('splash-screen').style.display = "none"; }, 800);
+            }, 3000); 
+            quickSearch("Trending Music India 2026");
+        };
+
+        // Enter Key Listener
+        document.getElementById("searchInput").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") { event.preventDefault(); triggerSearch(); }
+        });
+
+        function triggerSearch() {
+            let query = document.getElementById("searchInput").value;
+            if(query) {
+                document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                quickSearch(query);
+            }
+        }
+
+        function filterCategory(query, element) {
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            element.classList.add('active');
+            document.getElementById("searchInput").value = "";
+            quickSearch(query);
+        }
+
+        function quickSearch(query) {
+            // Loading State
+            document.getElementById("slider1").innerHTML = "<p style='padding:20px; font-size:12px; color:#666'>Loading...</p>";
+            document.getElementById("slider2").innerHTML = "<p style='padding:20px; font-size:12px; color:#666'>Loading...</p>";
+            document.getElementById("verticalList").innerHTML = "<p style='padding:20px; text-align:center; color:#666'>Fetching...</p>";
+
+            let key = API_KEYS[currentKeyIndex];
+            
+            // Fetch 50 Songs
+            fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=50&q=${query}&type=video&videoCategoryId=10&key=${key}`)
+                .then(r => r.ok ? r.json() : Promise.reject("Quota"))
+                .then(data => distributeResults(data.items))
+                .catch(() => {
+                    // 🔥 AUTO KEY SWITCHER LOGIC 🔥
+                    console.log("Current Key Finished. Switching to next...");
+                    currentKeyIndex++;
+                    if(currentKeyIndex < API_KEYS.length) {
+                        quickSearch(query); // Retry with new key
+                    } else {
+                        alert("All Keys Exhausted for today! Try again tomorrow.");
+                    }
+                });
+        }
+
+        function distributeResults(items) {
+            let s1 = document.getElementById("slider1");
+            let s2 = document.getElementById("slider2");
+            let vList = document.getElementById("verticalList");
+            
+            s1.innerHTML = ""; s2.innerHTML = ""; vList.innerHTML = "";
+            currentPlaylist = [];
+
+            if(!items || items.length === 0) return;
+
+            items.forEach((item, index) => {
+                let title = item.snippet.title;
+                // Filter Shorts
+                if(title.toLowerCase().includes("#shorts") || title.toLowerCase().includes("short")) return;
+
+                currentPlaylist.push({ id: item.id.videoId, title: title, channel: item.snippet.channelTitle });
+                let realIndex = currentPlaylist.length - 1;
+                let thumb = item.snippet.thumbnails.high.url;
+
+                // 0-9: Top Slider
+                if(realIndex < 10) {
+                    let div = document.createElement("div");
+                    div.className = "music-card";
+                    div.onclick = () => playSong(realIndex);
+                    div.innerHTML = `<img src="${thumb}" class="card-img"><div class="card-title">${title}</div><div class="card-artist">${item.snippet.channelTitle}</div>`;
+                    s1.appendChild(div);
+                }
+                // 10-19: Rec Slider
+                else if(realIndex < 20) {
+                    let div = document.createElement("div");
+                    div.className = "music-card";
+                    div.onclick = () => playSong(realIndex);
+                    div.innerHTML = `<img src="${thumb}" class="card-img"><div class="card-title">${title}</div><div class="card-artist">${item.snippet.channelTitle}</div>`;
+                    s2.appendChild(div);
+                }
+                // 20+: Vertical List
+                else {
+                    let li = document.createElement("li");
+                    li.className = "song-item";
+                    li.onclick = () => playSong(realIndex);
+                    li.innerHTML = `<img src="${item.snippet.thumbnails.default.url}" class="thumb"><div class="info"><div class="title">${title}</div><div class="artist">${item.snippet.channelTitle}</div></div><i class="fas fa-play play-icon"></i>`;
+                    vList.appendChild(li);
+                }
+            });
+        }
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('ytPlayer', {
+                height: '100%', width: '100%', videoId: '',
+                playerVars: { 'playsinline': 1, 'controls': 0, 'autoplay': 1, 'origin': window.location.origin },
+                events: { 'onStateChange': onPlayerStateChange, 'onReady': (e)=>{e.target.setVolume(100);e.target.unMute();} }
+            });
+        }
+        
+        function onPlayerStateChange(e) {
+            let s = document.getElementById("barStatus"), b = document.getElementById("playIcon");
+            if (e.data == YT.PlayerState.PLAYING) { 
+                isPlaying = true; b.className = "fas fa-pause"; s.innerText = "Playing • " + currentPlaylist[currentIndex].channel; s.style.color = "#6366f1"; 
+            } else if (e.data == YT.PlayerState.PAUSED) { 
+                isPlaying = false; b.className = "fas fa-play"; s.innerText = "Paused"; s.style.color = "#777";
+            } else if (e.data == YT.PlayerState.ENDED) playNext();
+        }
+
+        function playSong(i) { 
+            currentIndex = i; 
+            player.loadVideoById({videoId: currentPlaylist[i].id}); 
+            document.getElementById("barTitle").innerText = currentPlaylist[i].title; 
+            document.getElementById("barStatus").innerText = "Buffering...";
+        }
+
+        function togglePlay() { isPlaying ? player.pauseVideo() : player.playVideo(); }
+        function playNext() { if (currentIndex < currentPlaylist.length - 1) playSong(currentIndex + 1); }
+        function playPrev() { if (currentIndex > 0) playSong(currentIndex - 1); }
+    </script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
